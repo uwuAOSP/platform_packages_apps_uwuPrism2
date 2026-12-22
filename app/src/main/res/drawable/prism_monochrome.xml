@@ -1,0 +1,16 @@
+<!--
+ SPDX-FileCopyrightText: The uwuAOSP Project
+ SPDX-License-Identifier: Apache-2.0
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="120" android:viewportHeight="120">
+    <group android:translateX="20.96" android:translateY="21.6"
+        android:scaleX="0.64" android:scaleY="0.64">
+        <!-- Leave a gap between the rear pane and the solid front pane. -->
+        <path android:fillColor="#FFFFFFFF"
+            android:pathData="M38,22H65A15,15 0,0 1,80,37H57A19,19 0,0 0,38,56V79A15,15 0,0 1,23,64V37A15,15 0,0 1,38,22Z"/>
+        <path android:fillColor="#FFFFFFFF"
+            android:pathData="M57,41H84A15,15 0,0 1,99,56V83A15,15 0,0 1,84,98H57A15,15 0,0 1,42,83V56A15,15 0,0 1,57,41Z"/>
+    </group>
+</vector>

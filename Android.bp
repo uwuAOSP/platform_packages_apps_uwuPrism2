@@ -1,0 +1,55 @@
+/*
+ * SPDX-FileCopyrightText: The uwuAOSP Project
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+android_app {
+    name: "uwuPrism2",
+
+    srcs: [
+        "app/src/main/java/**/*.kt",
+        "app/src/main/java/**/*.java",
+    ],
+    resource_dirs: ["app/src/main/res"],
+    asset_dirs: ["app/src/main/assets"],
+    manifest: "app/src/main/AndroidManifest.xml",
+
+    sdk_version: "current",
+    product_specific: true,
+    use_embedded_native_libs: true,
+
+    jni_libs: [
+        "libonnxruntime",
+        "libonnxruntime4j_jni",
+    ],
+
+    aaptflags: ["-0", "onnx"],
+
+    static_libs: [
+        "androidx.activity_activity",
+        "androidx.activity_activity-compose",
+        "androidx.activity_activity-ktx",
+        "androidx.annotation_annotation",
+        "androidx.compose.animation_animation",
+        "androidx.compose.foundation_foundation",
+        "androidx.compose.foundation_foundation-layout",
+        "androidx.compose.material3_material3",
+        "androidx.compose.runtime_runtime",
+        "androidx.compose.ui_ui",
+        "androidx.compose.ui_ui-graphics",
+        "androidx.core_core",
+        "androidx.core_core-ktx",
+        "kotlin-stdlib",
+        "kotlinx_coroutines",
+        "kotlinx_coroutines_android",
+        "onnxruntime-android",
+    ],
+
+    kotlincflags: ["-Xjvm-default=all"],
+
+    optimize: {
+        optimize: true,
+        proguard_flags_files: ["app/proguard-rules.pro"],
+        shrink_resources: true,
+    },
+}

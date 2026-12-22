@@ -1,0 +1,52 @@
+// SPDX-FileCopyrightText: The uwuAOSP Project
+// SPDX-License-Identifier: Apache-2.0
+plugins {
+    id 'com.android.application' version '8.13.2'
+    id 'org.jetbrains.kotlin.android' version '2.2.20'
+    id 'org.jetbrains.kotlin.plugin.compose' version '2.2.20'
+}
+
+android {
+    namespace 'org.uwuaosp.prism2'
+    compileSdk 36
+    buildFeatures { compose true }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    defaultConfig {
+        applicationId 'org.uwuaosp.prism2'
+        minSdk 36
+        targetSdk 36
+        versionCode 1
+        versionName '0.1'
+    }
+    splits {
+        abi {
+            enable true
+            reset()
+            include(*(providers.gradleProperty('prismAbi').orElse('arm64-v8a,x86_64').get().split(',')))
+            universalApk false
+        }
+    }
+    buildTypes {
+        release {
+            // Local prototype APK, not a distribution signing key.
+            signingConfig signingConfigs.debug
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+    packaging {
+        jniLibs { useLegacyPackaging true }
+    }
+}
+kotlin {
+    compilerOptions { jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17 }
+}
+dependencies {
+    implementation 'androidx.activity:activity-compose:1.11.0'
+    implementation 'androidx.compose.material3:material3:1.5.0-alpha13'
+    implementation 'com.microsoft.onnxruntime:onnxruntime-android:1.22.0'
+}

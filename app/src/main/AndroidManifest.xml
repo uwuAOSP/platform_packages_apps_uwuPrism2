@@ -1,0 +1,23 @@
+<!--
+ SPDX-FileCopyrightText: The uwuAOSP Project
+ SPDX-License-Identifier: Apache-2.0
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="org.uwuaosp.prism2">
+    <queries>
+        <package android:name="com.android.launcher3" />
+    </queries>
+    <application android:label="uwuPrism2" android:theme="@style/PrismTheme"
+        android:allowBackup="false" android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher">
+        <activity android:name=".EditorActivity" android:exported="true"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode|density"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.EDIT" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

@@ -1,0 +1,57 @@
+<!--
+ SPDX-FileCopyrightText: The uwuAOSP Project
+ SPDX-License-Identifier: Apache-2.0
+-->
+<resources>
+    <string name="canvas">图片画布</string>
+    <string name="choose_image">选择图片</string>
+    <string name="opening">正在打开图片…</string>
+    <string name="open_failed">无法打开图片</string>
+    <string name="close">关闭</string>
+    <string name="more_tools">更多工具</string>
+    <string name="expand_sheet">展开面板</string>
+    <string name="collapse_sheet">收起面板</string>
+    <string name="undo">撤销</string>
+    <string name="redo">重做</string>
+    <string name="save">保存副本</string>
+    <string name="saving">正在保存…</string>
+    <string name="saved">已保存副本，原图未修改</string>
+    <string name="save_failed">保存失败</string>
+    <string name="share">分享</string>
+    <string name="save_and_share">保存并分享</string>
+    <string name="cancel">取消</string>
+    <string name="discard_title">放弃更改？</string>
+    <string name="discard">放弃更改</string>
+    <string name="discard_message">关闭后，未保存的编辑将丢失。</string>
+    <string name="mode_ocr">提取文字</string>
+    <string name="ocr_title">识别文字</string>
+    <string name="exit_workspace">返回工具主页</string>
+    <string name="crop">裁剪</string>
+    <string name="mosaic">马赛克</string>
+    <string name="regular_pen">普通笔</string>
+    <string name="highlighter">荧光笔</string>
+    <string name="green">绿色</string>
+    <string name="pink">粉色</string>
+    <string name="cyan">青色</string>
+    <string name="apply_crop">应用</string>
+    <string name="text_tool">添加文字</string>
+    <string name="text_input">文字内容</string>
+    <string name="apply_text">完成文字编辑</string>
+    <string name="black">黑色</string>
+    <string name="white">白色</string>
+    <string name="red">红色</string>
+    <string name="yellow">黄色</string>
+    <string name="blue">蓝色</string>
+    <string name="stroke_thin">细笔触</string>
+    <string name="stroke_medium">中等笔触</string>
+    <string name="stroke_thick">粗笔触</string>
+    <string name="text_size">字号</string>
+    <string name="pixel_value">%1$d px</string>
+    <string name="rotate_left">向左旋转 90°</string>
+    <string name="rotate_right">向右旋转 90°</string>
+    <string name="recognizing">正在识别文字…</string>
+    <string name="recognize">识别当前图片</string>
+    <string name="ocr_empty">未识别到文字</string>
+    <string name="ocr_failed">识别失败</string>
+    <string name="copy_all">复制全部</string>
+</resources>

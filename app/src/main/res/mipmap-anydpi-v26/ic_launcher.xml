@@ -1,0 +1,9 @@
+<!--
+ SPDX-FileCopyrightText: The uwuAOSP Project
+ SPDX-License-Identifier: Apache-2.0
+-->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@android:color/black"/>
+    <foreground android:drawable="@drawable/prism_foreground"/>
+    <monochrome android:drawable="@drawable/prism_monochrome"/>
+</adaptive-icon>

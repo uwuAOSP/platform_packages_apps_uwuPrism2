@@ -1,0 +1,57 @@
+<!--
+ SPDX-FileCopyrightText: The uwuAOSP Project
+ SPDX-License-Identifier: Apache-2.0
+-->
+<resources>
+    <string name="canvas">Image canvas</string>
+    <string name="choose_image">Choose image</string>
+    <string name="opening">Opening image…</string>
+    <string name="open_failed">Unable to open image</string>
+    <string name="close">Close</string>
+    <string name="more_tools">More tools</string>
+    <string name="expand_sheet">Expand sheet</string>
+    <string name="collapse_sheet">Collapse sheet</string>
+    <string name="undo">Undo</string>
+    <string name="redo">Redo</string>
+    <string name="save">Save copy</string>
+    <string name="saving">Saving…</string>
+    <string name="saved">Copy saved; original unchanged</string>
+    <string name="save_failed">Save failed</string>
+    <string name="share">Share</string>
+    <string name="save_and_share">Save and share</string>
+    <string name="cancel">Cancel</string>
+    <string name="discard_title">Discard changes?</string>
+    <string name="discard">Discard</string>
+    <string name="discard_message">Unsaved edits will be lost after closing.</string>
+    <string name="mode_ocr">Extract text</string>
+    <string name="ocr_title">Recognize text</string>
+    <string name="exit_workspace">Back to tools</string>
+    <string name="crop">Crop</string>
+    <string name="mosaic">Mosaic</string>
+    <string name="regular_pen">Pen</string>
+    <string name="highlighter">Highlighter</string>
+    <string name="green">Green</string>
+    <string name="pink">Pink</string>
+    <string name="cyan">Cyan</string>
+    <string name="apply_crop">Apply</string>
+    <string name="text_tool">Add text</string>
+    <string name="text_input">Text</string>
+    <string name="apply_text">Finish text editing</string>
+    <string name="black">Black</string>
+    <string name="white">White</string>
+    <string name="red">Red</string>
+    <string name="yellow">Yellow</string>
+    <string name="blue">Blue</string>
+    <string name="stroke_thin">Thin stroke</string>
+    <string name="stroke_medium">Medium stroke</string>
+    <string name="stroke_thick">Thick stroke</string>
+    <string name="text_size">Text size</string>
+    <string name="pixel_value">%1$d px</string>
+    <string name="rotate_left">Rotate left 90°</string>
+    <string name="rotate_right">Rotate right 90°</string>
+    <string name="recognizing">Recognizing text…</string>
+    <string name="recognize">Recognize text</string>
+    <string name="ocr_empty">No text found</string>
+    <string name="ocr_failed">Recognition failed</string>
+    <string name="copy_all">Copy all</string>
+</resources>
