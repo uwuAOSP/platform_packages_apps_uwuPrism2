@@ -51,8 +51,8 @@ public final class EditorCanvas extends View {
     private final Paint imagePaint = new Paint(Paint.FILTER_BITMAP_FLAG);
     private final RectF crop = new RectF();
     private final RectF cropDraft = new RectF();
-    private int cropRotation;
     private int cropHandle = -1;
+    private boolean draggingIdleCrop;
     private float handleOffsetCropX, handleOffsetCropY;
     private final Matrix matrix = new Matrix();
     private final Matrix outputMatrix = new Matrix();
@@ -168,11 +168,7 @@ public final class EditorCanvas extends View {
         tool = next;
         pending = null;
         cropHandle = -1;
-        if (next == Tool.CROP) {
-            cropDraft.set(crop);
-            cropRotation = 0;
-            resetView();
-        }
+        draggingIdleCrop = false;
         invalidate();
     }
 
@@ -342,17 +338,6 @@ public final class EditorCanvas extends View {
         return new Edit(Tool.TEXT, point, null, size, color, text, sticker.turns, sticker.stickerId);
     }
 
-    void rotateCrop(int quarterTurns) {
-        if (tool != Tool.CROP) return;
-        cropRotation = Math.floorMod(cropRotation + quarterTurns, 4);
-        resetView();
-    }
-
-    void applyCrop() {
-        if (tool != Tool.CROP || (cropRotation == 0 && cropDraft.equals(crop))) return;
-        commit(new Edit(Tool.CROP, new RectF(cropDraft), null, 0, 0, null, cropRotation));
-    }
-
     private void commit(Edit edit) {
         edits.add(edit);
         redo.clear();
@@ -433,21 +418,9 @@ public final class EditorCanvas extends View {
     }
 
     private void updateMatrix() {
-        if (tool == Tool.CROP) {
-            RectF previewBounds = new RectF();
-            matrix.setRotate((turns + cropRotation) * 90f);
-            matrix.mapRect(previewBounds, crop);
-            float margin = 16 * getResources().getDisplayMetrics().density;
-            scale = Math.min(Math.max(1, getWidth() - 2 * margin) / previewBounds.width(),
-                    Math.max(1, getHeight() - 2 * margin) / previewBounds.height());
-            matrix.postTranslate(-previewBounds.left, -previewBounds.top);
-            matrix.postScale(scale, scale);
-            matrix.postTranslate((getWidth() - previewBounds.width() * scale) / 2f,
-                    (getHeight() - previewBounds.height() * scale) / 2f);
-            return;
-        }
-        scale = Math.min(Math.max(1, getWidth()) / outputBounds.width(),
-                Math.max(1, getHeight()) / outputBounds.height()) * zoom;
+        float margin = 16 * getResources().getDisplayMetrics().density;
+        scale = Math.min(Math.max(1, getWidth() - 2 * margin) / outputBounds.width(),
+                Math.max(1, getHeight() - 2 * margin) / outputBounds.height()) * zoom;
         matrix.set(outputMatrix);
         matrix.postScale(scale, scale);
         matrix.postTranslate((getWidth() - outputBounds.width() * scale) / 2f + panX,
@@ -462,7 +435,7 @@ public final class EditorCanvas extends View {
         canvas.concat(matrix);
         canvas.clipRect(crop);
         drawImage(canvas, true);
-        if (tool == Tool.CROP) {
+        if (draggingIdleCrop) {
             canvas.save();
             canvas.clipOutRect(cropDraft);
             canvas.drawColor(overlayColor);
@@ -479,7 +452,11 @@ public final class EditorCanvas extends View {
             for (PaddleOcr.Line line : lines) outline(canvas, line.bounds(), highlightColor);
         }
         canvas.restoreToCount(save);
-        if (tool == Tool.CROP) drawCropHandles(canvas);
+        if (draggingIdleCrop) {
+            drawCropHandles(canvas, cropDraft, true);
+        } else if (tool == Tool.IDLE && zoom <= 1.05f) {
+            drawCropHandles(canvas, crop, false);
+        }
         if (tool == Tool.OCR && selection != null) drawOcrSelection(canvas);
         if (tool == Tool.TEXT) drawStickerSelection(canvas);
     }
@@ -551,24 +528,28 @@ public final class EditorCanvas extends View {
         return true;
     }
 
-    private void drawCropHandles(Canvas canvas) {
+    private void drawCropHandles(Canvas canvas, RectF rect, boolean showGrid) {
         RectF frame = new RectF();
-        matrix.mapRect(frame, cropDraft);
+        matrix.mapRect(frame, rect);
         float dp = getResources().getDisplayMetrics().density;
         paint.setShader(null);
         paint.setStyle(Paint.Style.STROKE);
         paint.setStrokeCap(Paint.Cap.BUTT);
-        // Rule-of-thirds grid lines.
-        paint.setColor(0x80FFFFFF);
-        paint.setStrokeWidth(dp);
-        for (int i = 1; i <= 2; i++) {
-            float x = frame.left + frame.width() * i / 3f;
-            float y = frame.top + frame.height() * i / 3f;
-            canvas.drawLine(x, frame.top, x, frame.bottom, paint);
-            canvas.drawLine(frame.left, y, frame.right, y, paint);
+        if (showGrid) {
+            // Rule-of-thirds grid lines.
+            paint.setColor(0x80FFFFFF);
+            paint.setStrokeWidth(dp);
+            for (int i = 1; i <= 2; i++) {
+                float x = frame.left + frame.width() * i / 3f;
+                float y = frame.top + frame.height() * i / 3f;
+                canvas.drawLine(x, frame.top, x, frame.bottom, paint);
+                canvas.drawLine(frame.left, y, frame.right, y, paint);
+            }
         }
-        paint.setColor(Color.WHITE);
+        paint.setColor(showGrid ? Color.WHITE : 0xCCFFFFFF);
+        paint.setStrokeWidth(dp);
         canvas.drawRect(frame, paint);
+        paint.setColor(Color.WHITE);
         paint.setStrokeWidth(4 * dp);
         paint.setStrokeCap(Paint.Cap.ROUND);
         float w = Math.min(26 * dp, frame.width() / 2);
@@ -834,15 +815,17 @@ public final class EditorCanvas extends View {
     @Override public boolean onTouchEvent(MotionEvent event) {
         if (image == null) return false;
         int action = event.getActionMasked();
-        if (tool == Tool.CROP) return onCropTouch(event);
         if (tool == Tool.OCR && onSelectionHandleTouch(event)) return true;
         if (action == MotionEvent.ACTION_DOWN) multiTouch = false;
         if (action == MotionEvent.ACTION_POINTER_DOWN) {
             multiTouch = true;
             pending = null;
+            draggingIdleCrop = false;
+            cropHandle = -1;
             clearStickerGesture();
             invalidate();
         }
+        if (tool == Tool.IDLE && onIdleCropTouch(event)) return true;
         pinch.onTouchEvent(event);
         if (tool == Tool.IDLE || tool == Tool.OCR) previewGestures.onTouchEvent(event);
         if (multiTouch) return true;
@@ -906,7 +889,8 @@ public final class EditorCanvas extends View {
         return true;
     }
 
-    private boolean onCropTouch(MotionEvent event) {
+    private boolean onIdleCropTouch(MotionEvent event) {
+        if (multiTouch) return false;
         updateMatrix();
         Matrix inverse = new Matrix();
         matrix.invert(inverse);
@@ -915,79 +899,113 @@ public final class EditorCanvas extends View {
         float touchRadius = 38 * getResources().getDisplayMetrics().density / scale;
         switch (event.getActionMasked()) {
             case MotionEvent.ACTION_DOWN -> {
-                cropHandle = -1;
-                double nearest = touchRadius;
-                for (int i = 0; i < 4; i++) {
-                    float x = (i & 1) == 0 ? cropDraft.left : cropDraft.right;
-                    float y = (i & 2) == 0 ? cropDraft.top : cropDraft.bottom;
-                    double distance = Math.hypot(x - point[0], y - point[1]);
-                    if (distance <= nearest) {
-                        nearest = distance;
-                        cropHandle = i;
-                        handleOffsetCropX = x - point[0];
-                        handleOffsetCropY = y - point[1];
-                    }
+                if (zoom > 1.05f) return false;
+                if (hitTestCropHandle(crop, point, touchRadius)) {
+                    draggingIdleCrop = true;
+                    cropDraft.set(crop);
+                    invalidate();
+                    return true;
                 }
-                if (cropHandle < 0) {
-                    float edgeRadius = touchRadius * 0.85f;
-                    if (point[1] >= cropDraft.top && point[1] <= cropDraft.bottom) {
-                        float dl = Math.abs(point[0] - cropDraft.left);
-                        float dr = Math.abs(point[0] - cropDraft.right);
-                        if (dl <= edgeRadius && dl <= dr) {
-                            cropHandle = 4;
-                            handleOffsetCropX = cropDraft.left - point[0];
-                        } else if (dr <= edgeRadius) {
-                            cropHandle = 5;
-                            handleOffsetCropX = cropDraft.right - point[0];
-                        }
-                    }
-                    if (cropHandle < 0 && point[0] >= cropDraft.left && point[0] <= cropDraft.right) {
-                        float dt = Math.abs(point[1] - cropDraft.top);
-                        float db = Math.abs(point[1] - cropDraft.bottom);
-                        if (dt <= edgeRadius && dt <= db) {
-                            cropHandle = 6;
-                            handleOffsetCropY = cropDraft.top - point[1];
-                        } else if (db <= edgeRadius) {
-                            cropHandle = 7;
-                            handleOffsetCropY = cropDraft.bottom - point[1];
-                        }
-                    }
-                }
+                return false;
             }
             case MotionEvent.ACTION_MOVE -> {
-                if (cropHandle < 0) return true;
-                float minEdge = touchRadius / 2;
-                if (cropHandle < 4) {
-                    boolean right = (cropHandle & 1) != 0, bottom = (cropHandle & 2) != 0;
-                    float ax = right ? cropDraft.left : cropDraft.right;
-                    float ay = bottom ? cropDraft.top : cropDraft.bottom;
-                    float maxW = right ? crop.right - ax : ax - crop.left;
-                    float maxH = bottom ? crop.bottom - ay : ay - crop.top;
-                    float minW = Math.min(maxW, minEdge), minH = Math.min(maxH, minEdge);
-                    float w = clamp((point[0] + handleOffsetCropX - ax) * (right ? 1 : -1), minW, maxW);
-                    float h = clamp((point[1] + handleOffsetCropY - ay) * (bottom ? 1 : -1), minH, maxH);
-                    cropDraft.set(right ? ax : ax - w, bottom ? ay : ay - h,
-                            right ? ax + w : ax, bottom ? ay + h : ay);
-                } else if (cropHandle == 4) {
-                    float maxLeft = Math.max(crop.left, cropDraft.right - Math.min(cropDraft.right - crop.left, minEdge));
-                    cropDraft.left = clamp(point[0] + handleOffsetCropX, crop.left, maxLeft);
-                } else if (cropHandle == 5) {
-                    float minRight = Math.min(crop.right, cropDraft.left + Math.min(crop.right - cropDraft.left, minEdge));
-                    cropDraft.right = clamp(point[0] + handleOffsetCropX, minRight, crop.right);
-                } else if (cropHandle == 6) {
-                    float maxTop = Math.max(crop.top, cropDraft.bottom - Math.min(cropDraft.bottom - crop.top, minEdge));
-                    cropDraft.top = clamp(point[1] + handleOffsetCropY, crop.top, maxTop);
-                } else if (cropHandle == 7) {
-                    float minBottom = Math.min(crop.bottom, cropDraft.top + Math.min(crop.bottom - cropDraft.top, minEdge));
-                    cropDraft.bottom = clamp(point[1] + handleOffsetCropY, minBottom, crop.bottom);
-                }
+                if (!draggingIdleCrop) return false;
+                dragCropDraft(point, touchRadius);
                 invalidate();
+                return true;
             }
-            case MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL,
-                    MotionEvent.ACTION_POINTER_DOWN -> cropHandle = -1;
-            default -> { }
+            case MotionEvent.ACTION_UP -> {
+                if (!draggingIdleCrop) return false;
+                draggingIdleCrop = false;
+                cropHandle = -1;
+                if (!cropDraft.equals(crop)) {
+                    commit(new Edit(Tool.CROP, new RectF(cropDraft), null, 0, 0, null, 0));
+                } else {
+                    invalidate();
+                }
+                performClick();
+                return true;
+            }
+            case MotionEvent.ACTION_CANCEL -> {
+                if (!draggingIdleCrop) return false;
+                draggingIdleCrop = false;
+                cropHandle = -1;
+                invalidate();
+                return true;
+            }
+            default -> { return draggingIdleCrop; }
         }
-        return true;
+    }
+
+    private boolean hitTestCropHandle(RectF rect, float[] point, float touchRadius) {
+        cropHandle = -1;
+        double nearest = touchRadius;
+        for (int i = 0; i < 4; i++) {
+            float x = (i & 1) == 0 ? rect.left : rect.right;
+            float y = (i & 2) == 0 ? rect.top : rect.bottom;
+            double distance = Math.hypot(x - point[0], y - point[1]);
+            if (distance <= nearest) {
+                nearest = distance;
+                cropHandle = i;
+                handleOffsetCropX = x - point[0];
+                handleOffsetCropY = y - point[1];
+            }
+        }
+        if (cropHandle < 0) {
+            float edgeRadius = touchRadius * 0.85f;
+            if (point[1] >= rect.top && point[1] <= rect.bottom) {
+                float dl = Math.abs(point[0] - rect.left);
+                float dr = Math.abs(point[0] - rect.right);
+                if (dl <= edgeRadius && dl <= dr) {
+                    cropHandle = 4;
+                    handleOffsetCropX = rect.left - point[0];
+                } else if (dr <= edgeRadius) {
+                    cropHandle = 5;
+                    handleOffsetCropX = rect.right - point[0];
+                }
+            }
+            if (cropHandle < 0 && point[0] >= rect.left && point[0] <= rect.right) {
+                float dt = Math.abs(point[1] - rect.top);
+                float db = Math.abs(point[1] - rect.bottom);
+                if (dt <= edgeRadius && dt <= db) {
+                    cropHandle = 6;
+                    handleOffsetCropY = rect.top - point[1];
+                } else if (db <= edgeRadius) {
+                    cropHandle = 7;
+                    handleOffsetCropY = rect.bottom - point[1];
+                }
+            }
+        }
+        return cropHandle >= 0;
+    }
+
+    private void dragCropDraft(float[] point, float touchRadius) {
+        if (cropHandle < 0) return;
+        float minEdge = touchRadius / 2;
+        if (cropHandle < 4) {
+            boolean right = (cropHandle & 1) != 0, bottom = (cropHandle & 2) != 0;
+            float ax = right ? cropDraft.left : cropDraft.right;
+            float ay = bottom ? cropDraft.top : cropDraft.bottom;
+            float maxW = right ? crop.right - ax : ax - crop.left;
+            float maxH = bottom ? crop.bottom - ay : ay - crop.top;
+            float minW = Math.min(maxW, minEdge), minH = Math.min(maxH, minEdge);
+            float w = clamp((point[0] + handleOffsetCropX - ax) * (right ? 1 : -1), minW, maxW);
+            float h = clamp((point[1] + handleOffsetCropY - ay) * (bottom ? 1 : -1), minH, maxH);
+            cropDraft.set(right ? ax : ax - w, bottom ? ay : ay - h,
+                    right ? ax + w : ax, bottom ? ay + h : ay);
+        } else if (cropHandle == 4) {
+            float maxLeft = Math.max(crop.left, cropDraft.right - Math.min(cropDraft.right - crop.left, minEdge));
+            cropDraft.left = clamp(point[0] + handleOffsetCropX, crop.left, maxLeft);
+        } else if (cropHandle == 5) {
+            float minRight = Math.min(crop.right, cropDraft.left + Math.min(crop.right - cropDraft.left, minEdge));
+            cropDraft.right = clamp(point[0] + handleOffsetCropX, minRight, crop.right);
+        } else if (cropHandle == 6) {
+            float maxTop = Math.max(crop.top, cropDraft.bottom - Math.min(cropDraft.bottom - crop.top, minEdge));
+            cropDraft.top = clamp(point[1] + handleOffsetCropY, crop.top, maxTop);
+        } else if (cropHandle == 7) {
+            float minBottom = Math.min(crop.bottom, cropDraft.top + Math.min(crop.bottom - cropDraft.top, minEdge));
+            cropDraft.bottom = clamp(point[1] + handleOffsetCropY, minBottom, crop.bottom);
+        }
     }
 
     private static float clamp(float value, float min, float max) {

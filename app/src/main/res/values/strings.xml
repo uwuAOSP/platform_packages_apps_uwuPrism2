@@ -26,14 +26,12 @@
     <string name="mode_ocr">Extract text</string>
     <string name="ocr_title">Recognize text</string>
     <string name="exit_workspace">Back to tools</string>
-    <string name="crop">Crop</string>
     <string name="mosaic">Mosaic</string>
     <string name="regular_pen">Pen</string>
     <string name="highlighter">Highlighter</string>
     <string name="green">Green</string>
     <string name="pink">Pink</string>
     <string name="cyan">Cyan</string>
-    <string name="apply_crop">Apply</string>
     <string name="text_tool">Add text</string>
     <string name="text_input">Text</string>
     <string name="apply_text">Finish text editing</string>
@@ -47,8 +45,6 @@
     <string name="stroke_thick">Thick stroke</string>
     <string name="text_size">Text size</string>
     <string name="pixel_value">%1$d px</string>
-    <string name="rotate_left">Rotate left 90°</string>
-    <string name="rotate_right">Rotate right 90°</string>
     <string name="recognizing">Recognizing text…</string>
     <string name="recognize">Recognize text</string>
     <string name="ocr_empty">No text found</string>

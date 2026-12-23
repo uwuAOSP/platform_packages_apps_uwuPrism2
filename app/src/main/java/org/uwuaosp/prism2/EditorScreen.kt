@@ -301,25 +301,6 @@ internal fun EditorScreen(
                                             }
                                         }
                                     }
-                                    if (workspace == Tool.CROP) {
-                                        CropRotateGroup(
-                                            onLeft = { canvas.rotateCrop(-1) },
-                                            onRight = { canvas.rotateCrop(1) },
-                                        )
-                                        Spacer(Modifier.width(8.dp))
-                                        Button(
-                                            onClick = {
-                                                canvas.applyCrop()
-                                                setWorkspace(null)
-                                            },
-                                            shapes = ButtonDefaults.shapes(),
-                                            contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp),
-                                        ) {
-                                            Icon(painterResource(R.drawable.ic_check), null, Modifier.size(18.dp))
-                                            Spacer(Modifier.width(6.dp))
-                                            Text(stringResource(R.string.apply_crop))
-                                        }
-                                    }
                                 }
                             }
                         }
@@ -574,56 +555,10 @@ private data class ToolIcon(
 )
 
 private val tools = listOf(
-    ToolIcon(Tool.CROP, R.drawable.ic_crop, R.string.crop),
     ToolIcon(Tool.PEN, R.drawable.ic_brush, R.string.regular_pen),
     ToolIcon(Tool.HIGHLIGHTER, R.drawable.ic_ink_highlighter, R.string.highlighter),
     ToolIcon(Tool.TEXT, R.drawable.ic_title, R.string.text_tool),
 )
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun CropRotateGroup(onLeft: () -> Unit, onRight: () -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    val leadingShape = RoundedCornerShape(topStart = 24.dp, bottomStart = 24.dp, topEnd = 6.dp, bottomEnd = 6.dp)
-    val trailingShape = RoundedCornerShape(topStart = 6.dp, bottomStart = 6.dp, topEnd = 24.dp, bottomEnd = 24.dp)
-    val pressedShape = RoundedCornerShape(12.dp)
-    val buttonColors = IconButtonDefaults.filledTonalIconButtonColors(
-        containerColor = colors.surfaceContainerHighest,
-        contentColor = colors.onSurface,
-    )
-    Row(horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
-        val leftLabel = stringResource(R.string.rotate_left)
-        TooltipBox(
-            positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
-            tooltip = { PlainTooltip { Text(leftLabel) } },
-            state = rememberTooltipState(),
-        ) {
-            FilledTonalIconButton(
-                onClick = onLeft,
-                shapes = IconButtonDefaults.shapes(shape = leadingShape, pressedShape = pressedShape),
-                colors = buttonColors,
-                modifier = Modifier.size(48.dp),
-            ) {
-                Icon(painterResource(R.drawable.ic_rotate_left), leftLabel)
-            }
-        }
-        val rightLabel = stringResource(R.string.rotate_right)
-        TooltipBox(
-            positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
-            tooltip = { PlainTooltip { Text(rightLabel) } },
-            state = rememberTooltipState(),
-        ) {
-            FilledTonalIconButton(
-                onClick = onRight,
-                shapes = IconButtonDefaults.shapes(shape = trailingShape, pressedShape = pressedShape),
-                colors = buttonColors,
-                modifier = Modifier.size(48.dp),
-            ) {
-                Icon(painterResource(R.drawable.ic_rotate_right), rightLabel)
-            }
-        }
-    }
-}
 
 @Composable
 private fun TextSizeBar(
