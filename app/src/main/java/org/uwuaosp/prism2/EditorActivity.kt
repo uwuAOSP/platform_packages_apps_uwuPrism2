@@ -41,6 +41,8 @@ class EditorActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        overrideActivityTransition(OVERRIDE_TRANSITION_OPEN, 0, 0)
+        overrideActivityTransition(OVERRIDE_TRANSITION_CLOSE, 0, 0)
         enableEdgeToEdge(statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT))
         window.isNavigationBarContrastEnforced = false
         sheetBackdrop = SheetBackdrop(this)
@@ -54,12 +56,14 @@ class EditorActivity : ComponentActivity() {
             copyOcrText = java.util.function.Consumer(::copy)
             textRequested = java.util.function.Consumer { state = state.copy(textInput = it) }
         }
+        launchedForEdit = intent.action == Intent.ACTION_EDIT
         setContent {
             PrismTheme {
                 EditorScreen(
                     state = state,
                     canvas = canvas,
                     sheetStyle = sheetStyle,
+                    launchedForEdit = launchedForEdit,
                     sheetBoundsChanged = sheetBackdrop::update,
                     dismissHome = ::finish,
                     confirmEditorDismiss = ::confirmEditorDismiss,
@@ -72,7 +76,8 @@ class EditorActivity : ComponentActivity() {
                     close = ::close,
                     dismissClose = { state = state.copy(confirmClose = false) },
                     discard = {
-                        if (finishOnDiscard) finish() else closeImage()
+                        if (finishOnDiscard) state = state.copy(confirmClose = false, closing = true)
+                        else closeImage()
                     },
                     recognize = ::recognize,
                     copyAllOcr = {
@@ -86,8 +91,10 @@ class EditorActivity : ComponentActivity() {
                 )
             }
         }
-        launchedForEdit = intent.action == Intent.ACTION_EDIT
-        if (launchedForEdit) intent.data?.let(::load)
+        if (launchedForEdit) {
+            val data = intent.data
+            if (data != null) load(data) else finish()
+        }
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
@@ -167,9 +174,12 @@ class EditorActivity : ComponentActivity() {
     private fun closeImage() {
         generation++
         ocrTask?.cancel(true)
+        if (launchedForEdit) {
+            state = state.copy(confirmClose = false, closing = true)
+            return
+        }
         canvas.clearImage()
         state = EditorState()
-        if (launchedForEdit) finish()
     }
 
     private fun edited() {
@@ -287,6 +297,7 @@ internal data class EditorState(
     val hasImage: Boolean = false,
     val imageTint: Int? = null,
     val loading: Boolean = false,
+    val closing: Boolean = false,
     val workspace: Tool? = null,
     val canUndo: Boolean = false,
     val canRedo: Boolean = false,

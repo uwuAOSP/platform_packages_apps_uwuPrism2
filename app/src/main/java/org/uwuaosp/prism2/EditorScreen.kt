@@ -79,6 +79,7 @@ internal fun EditorScreen(
     state: EditorState,
     canvas: EditorCanvas,
     sheetStyle: LauncherSheetStyle,
+    launchedForEdit: Boolean,
     sheetBoundsChanged: (Rect) -> Unit,
     dismissHome: () -> Unit,
     confirmEditorDismiss: () -> Boolean,
@@ -118,12 +119,13 @@ internal fun EditorScreen(
             dismissMessage()
         }
     }
-    BackHandler(state.hasImage && !state.confirmClose) {
+    BackHandler(state.hasImage && !state.confirmClose && !state.closing) {
         if (state.workspace == Tool.OCR && canvas.clearOcrSelection()) return@BackHandler
         if (state.workspace != null) setWorkspace(null) else close()
     }
 
     if (!state.hasImage) {
+        if (launchedForEdit) return
         HomeSheet(
             state.loading, themeTint.copy(alpha = .60f),
             dismissHome, pick, snackbar, sheetBoundsChanged,
@@ -149,9 +151,25 @@ internal fun EditorScreen(
                 end = insets.calculateEndPadding(direction),
             ),
         ) {
-        val sheetDrag = remember { SheetDragState(1f) }
+        val sheetDrag = remember { SheetDragState(0f) }
         val anchors = sheetAnchors(maxHeight.value, 240f)
         val heightPx = with(LocalDensity.current) { maxHeight.toPx() }
+        LaunchedEffect(Unit) {
+            sheetDrag.settled = 1f
+            animate(0f, 1f, 0f, motion.defaultSpatialSpec()) { value, _ ->
+                sheetDrag.fraction = value.coerceIn(0f, 1f)
+            }
+            sheetDrag.fraction = 1f
+        }
+        LaunchedEffect(state.closing) {
+            if (!state.closing) return@LaunchedEffect
+            sheetDrag.settle?.cancel()
+            animate(sheetDrag.fraction, 0f, 0f, motion.fastSpatialSpec()) { value, _ ->
+                sheetDrag.fraction = value.coerceIn(0f, 1f)
+            }
+            sheetDrag.fraction = 0f
+            dismissHome()
+        }
         Column(
             Modifier.align(Alignment.BottomCenter).fillMaxWidth()
                 .height(maxHeight * if (state.textInput != null) 1f else sheetDrag.fraction)
@@ -430,13 +448,22 @@ private fun HomeSheet(
     sheetBoundsChanged: (Rect) -> Unit,
 ) {
     val dismissLabel = stringResource(R.string.close)
+    val motion = MaterialTheme.motionScheme
     BoxWithConstraints(
         Modifier.fillMaxSize().statusBarsPadding(),
         contentAlignment = Alignment.BottomCenter,
     ) {
         val anchors = sheetAnchors(maxHeight.value, 152f)
-        val sheetDrag = remember { SheetDragState(anchors[1]) }
+        val sheetDrag = remember { SheetDragState(0f) }
         val heightPx = with(LocalDensity.current) { maxHeight.toPx() }
+        LaunchedEffect(Unit) {
+            val target = anchors[1]
+            sheetDrag.settled = target
+            animate(0f, target, 0f, motion.defaultSpatialSpec()) { value, _ ->
+                sheetDrag.fraction = value.coerceIn(0f, 1f)
+            }
+            sheetDrag.fraction = target
+        }
         Box(
             Modifier.matchParentSize()
                 .clickable(interactionSource = null, indication = null, onClickLabel = dismissLabel, onClick = dismiss),
