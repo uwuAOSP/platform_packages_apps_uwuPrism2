@@ -13,9 +13,8 @@
     <string name="collapse_sheet">收起面板</string>
     <string name="undo">撤销</string>
     <string name="redo">重做</string>
-    <string name="save">保存副本</string>
+    <string name="save">保存</string>
     <string name="saving">正在保存…</string>
-    <string name="saved">已保存副本，原图未修改</string>
     <string name="save_failed">保存失败</string>
     <string name="share">分享</string>
     <string name="save_and_share">保存并分享</string>

@@ -13,6 +13,7 @@ import android.graphics.Rect
 import android.net.Uri
 import android.os.Bundle
 import android.util.Log
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -35,6 +36,7 @@ class EditorActivity : ComponentActivity() {
     private var state by mutableStateOf(EditorState())
     private var sheetStyle by mutableStateOf(LauncherSheetStyle(null, null))
     private var generation = 0
+    private var sourceUri: Uri? = null
     private var launchedForEdit = false
     private var alreadySaved = false
     private var finishOnDiscard = false
@@ -86,8 +88,6 @@ class EditorActivity : ComponentActivity() {
                     },
                     changeText = ::changeText,
                     finishText = canvas::finishStickerText,
-                    share = ::share,
-                    dismissMessage = { state = state.copy(message = null, savedUri = null) },
                 )
             }
         }
@@ -128,7 +128,8 @@ class EditorActivity : ComponentActivity() {
     private fun load(uri: Uri) {
         if (state.loading) return
         if (uri.scheme != "content") {
-            state = state.copy(message = R.string.open_failed)
+            Toast.makeText(this, R.string.open_failed, Toast.LENGTH_SHORT).show()
+            if (launchedForEdit && !state.hasImage) finish()
             return
         }
         ocrTask?.cancel(true)
@@ -144,13 +145,16 @@ class EditorActivity : ComponentActivity() {
                     return@runOnUiThread
                 }
                 result.onSuccess { (image, tint) ->
+                    sourceUri = uri
                     alreadySaved = false
                     generation++
                     canvas.setImage(image)
                     canvas.setTool(Tool.IDLE)
                     state = EditorState(hasImage = true, imageTint = tint)
                 }.onFailure {
-                    state = state.copy(loading = false, message = R.string.open_failed)
+                    state = state.copy(loading = false)
+                    Toast.makeText(this, R.string.open_failed, Toast.LENGTH_SHORT).show()
+                    if (launchedForEdit && !state.hasImage) finish()
                 }
             }
         }
@@ -178,6 +182,7 @@ class EditorActivity : ComponentActivity() {
             state = state.copy(confirmClose = false, closing = true)
             return
         }
+        sourceUri = null
         canvas.clearImage()
         state = EditorState()
     }
@@ -189,7 +194,7 @@ class EditorActivity : ComponentActivity() {
         canvas.setLines(emptyList())
         state = state.copy(
             canUndo = canvas.canUndo(), canRedo = canvas.canRedo(), lines = emptyList(),
-            recognition = Recognition.IDLE, message = null, savedUri = null,
+            recognition = Recognition.IDLE,
         )
     }
 
@@ -240,8 +245,8 @@ class EditorActivity : ComponentActivity() {
     }
 
     private fun saveAndShare() {
-        val existing = state.savedUri
-        if (alreadySaved && existing != null) {
+        val existing = sourceUri
+        if ((!state.canUndo || alreadySaved) && existing != null) {
             share(existing)
             return
         }
@@ -250,31 +255,45 @@ class EditorActivity : ComponentActivity() {
 
     private fun save(shareAfter: Boolean = false) {
         if (state.saving || !state.hasImage) return
+        if (!shareAfter && (!state.canUndo || alreadySaved)) {
+            sourceUri?.let { setResult(RESULT_OK, Intent().setData(it)) }
+            state = state.copy(closing = true)
+            return
+        }
         val ticket = generation
+        val target = sourceUri
         val snapshot = canvas.render()
         state = state.copy(saving = true)
         ioWorker.execute {
             val result = try {
-                runCatching { ImageFiles.write(contentResolver, snapshot) }
+                runCatching { ImageFiles.overwriteOrWrite(contentResolver, target, snapshot) }
             } finally {
                 snapshot.recycle()
             }
             runOnUiThread {
                 if (isDestroyed || !state.hasImage) return@runOnUiThread
                 val uri = result.getOrNull()
-                if (uri != null && ticket == generation) alreadySaved = true
-                state = state.copy(
-                    saving = false, savedUri = uri,
-                    message = if (uri == null) R.string.save_failed else if (shareAfter) null else R.string.saved,
-                )
-                if (shareAfter && uri != null) share(uri)
+                if (uri == null) {
+                    state = state.copy(saving = false)
+                    Toast.makeText(this, R.string.save_failed, Toast.LENGTH_SHORT).show()
+                    return@runOnUiThread
+                }
+                sourceUri = uri
+                if (ticket == generation) alreadySaved = true
+                setResult(RESULT_OK, Intent().setData(uri))
+                if (shareAfter) {
+                    state = state.copy(saving = false)
+                    share(uri)
+                } else {
+                    state = state.copy(saving = false, closing = true)
+                }
             }
         }
     }
 
     private fun share(uri: Uri) {
         val send = Intent(Intent.ACTION_SEND).apply {
-            type = "image/png"
+            type = contentResolver.getType(uri) ?: "image/png"
             putExtra(Intent.EXTRA_STREAM, uri)
             clipData = ClipData.newRawUri(null, uri)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
@@ -307,6 +326,4 @@ internal data class EditorState(
     val lines: List<PaddleOcr.Line> = emptyList(),
     val textInput: String? = null,
     val textSelectionRevision: Int = 0,
-    val message: Int? = null,
-    val savedUri: Uri? = null,
 )

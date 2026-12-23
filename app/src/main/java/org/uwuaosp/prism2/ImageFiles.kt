@@ -25,6 +25,29 @@ internal object ImageFiles {
             )
         }
 
+    fun overwriteOrWrite(resolver: ContentResolver, target: Uri?, bitmap: Bitmap): Uri {
+        if (target != null) {
+            val format = when (resolver.getType(target)?.lowercase()) {
+                "image/jpeg", "image/jpg" -> Bitmap.CompressFormat.JPEG
+                "image/webp" -> Bitmap.CompressFormat.WEBP_LOSSY
+                else -> Bitmap.CompressFormat.PNG
+            }
+            val quality = if (format == Bitmap.CompressFormat.PNG) 100 else 95
+            val overwritten = runCatching {
+                val stream = runCatching { resolver.openOutputStream(target, "wt") }.getOrNull()
+                    ?: resolver.openOutputStream(target, "w")
+                    ?: throw IOException("Unable to open target")
+                stream.use {
+                    if (!bitmap.compress(format, quality, it)) {
+                        throw IOException("Unable to encode image")
+                    }
+                }
+            }.isSuccess
+            if (overwritten) return target
+        }
+        return write(resolver, bitmap)
+    }
+
     fun write(resolver: ContentResolver, bitmap: Bitmap): Uri {
         val values = ContentValues().apply {
             put(Media.DISPLAY_NAME, "Prism2-${System.currentTimeMillis()}.png")

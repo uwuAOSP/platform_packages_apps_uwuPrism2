@@ -13,9 +13,8 @@
     <string name="collapse_sheet">Collapse sheet</string>
     <string name="undo">Undo</string>
     <string name="redo">Redo</string>
-    <string name="save">Save copy</string>
+    <string name="save">Save</string>
     <string name="saving">Saving…</string>
-    <string name="saved">Copy saved; original unchanged</string>
     <string name="save_failed">Save failed</string>
     <string name="share">Share</string>
     <string name="save_and_share">Save and share</string>

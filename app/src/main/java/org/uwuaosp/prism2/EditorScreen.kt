@@ -8,7 +8,6 @@ package org.uwuaosp.prism2
 
 import android.graphics.Color as AndroidColor
 import android.graphics.Rect
-import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
@@ -96,29 +95,12 @@ internal fun EditorScreen(
     copyAllOcr: () -> Unit,
     changeText: (String) -> Unit,
     finishText: () -> Unit,
-    share: (Uri) -> Unit,
-    dismissMessage: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
     val launcherFill = (sheetStyle.blurColor ?: sheetStyle.fallbackColor)?.let(::Color)
         ?: colors.surfaceContainer
     val themeTint = lerp(launcherFill.copy(alpha = 1f), colors.primaryContainer, .5f)
     val motion = MaterialTheme.motionScheme
-    val snackbar = remember { SnackbarHostState() }
-    val context = LocalContext.current
-    val message = state.message
-    val savedUri = state.savedUri
-    LaunchedEffect(message, savedUri) {
-        if (message != null) {
-            val result = snackbar.showSnackbar(
-                context.getString(message),
-                actionLabel = savedUri?.let { context.getString(R.string.share) },
-                duration = SnackbarDuration.Short,
-            )
-            if (result == SnackbarResult.ActionPerformed && savedUri != null) share(savedUri)
-            dismissMessage()
-        }
-    }
     BackHandler(state.hasImage && !state.confirmClose && !state.closing) {
         if (state.workspace == Tool.OCR && canvas.clearOcrSelection()) return@BackHandler
         if (state.workspace != null) setWorkspace(null) else close()
@@ -128,7 +110,7 @@ internal fun EditorScreen(
         if (launchedForEdit) return
         HomeSheet(
             state.loading, themeTint.copy(alpha = .60f),
-            dismissHome, pick, snackbar, sheetBoundsChanged,
+            dismissHome, pick, sheetBoundsChanged,
         )
         return
     }
@@ -197,7 +179,6 @@ internal fun EditorScreen(
                             Modifier.align(Alignment.Center).semantics { contentDescription = description },
                         )
                     }
-                    SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter))
                 }
                 AnimatedContent(
                     targetState = state.workspace,
@@ -444,7 +425,6 @@ private fun HomeSheet(
     fill: Color,
     dismiss: () -> Unit,
     pick: () -> Unit,
-    snackbar: SnackbarHostState,
     sheetBoundsChanged: (Rect) -> Unit,
 ) {
     val dismissLabel = stringResource(R.string.close)
@@ -490,9 +470,6 @@ private fun HomeSheet(
                 }
             }
         }
-    }
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
-        SnackbarHost(snackbar, Modifier.navigationBarsPadding())
     }
 }
 
